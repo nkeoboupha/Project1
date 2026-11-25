@@ -1,5 +1,6 @@
 package org.example.service;
 
+import org.example.controller.dto.AccountCredentials;
 import org.example.controller.dto.RegisterRequest;
 import org.example.controller.dto.UserResponse;
 import org.example.repository.UserRepository;
@@ -39,9 +40,9 @@ public class UserService {
         );
     }
 
-    public UserResponse login(String username, String password) {
-        User user = userRepository.findByUsername(username);
-        if (user == null || !user.getPassword().equals(password)) {
+    public UserResponse login(AccountCredentials credentials) {
+        User user = userRepository.findByUsername(credentials.getUsername());
+        if (user == null || !user.getPassword().equals(credentials.getPassword())) {
             throw new IllegalArgumentException("Invalid username or password");
         }
         return new UserResponse(
