@@ -39,6 +39,31 @@ public class UserService {
         );
     }
 
-
-
+    public UserResponse login(String username, String password) {
+        User user = userRepository.findByUsername(username);
+        if (user == null || !user.getPassword().equals(password)) {
+            throw new IllegalArgumentException("Invalid username or password");
+        }
+        return new UserResponse(
+            user.getUserId(),
+            user.getUsername(),
+            user.getFname(),
+            user.getLname(),
+            user.getUserType()
+        );
+    }
+    
+    public UserResponse getUserById(Integer userId) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            throw new IllegalArgumentException("User not found");
+        }
+        return new UserResponse(
+            user.getUserId(),
+            user.getUsername(),
+            user.getFname(),
+            user.getLname(),
+            user.getUserType()
+        );
+    }
 }
