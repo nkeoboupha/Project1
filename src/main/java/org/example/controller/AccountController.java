@@ -14,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/api/v1/account")
+@RequestMapping("/api/v1/accounts")
 public class AccountController {
     private final AccountService accountService;
     private final UserService userService;
@@ -35,7 +35,7 @@ public class AccountController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-    @PostMapping("/{id}/withdrawal")
+    @PostMapping("/{id}/withdrawals")
     public ResponseEntity<Void> withdrawFromAccount(@Valid @RequestBody DebitOrCreditRequest debitRequest, @PathVariable Integer id){
         AccountCredentials ac = new AccountCredentials(debitRequest.getUsername(), debitRequest.getPassword());
         String outcome = accountService.processWithdrawal(ac, id);
@@ -51,7 +51,7 @@ public class AccountController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-    @PostMapping("/{id}/deposit")
+    @PostMapping("/{id}/deposits")
     public ResponseEntity<Void> withdrawFromAccount(@Valid @RequestBody DebitOrCreditRequest creditRequest, @PathVariable Integer id){
         String outcome = accountService.processDeposit(creditRequest, id);
         switch(outcome){
@@ -65,7 +65,7 @@ public class AccountController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
-    @PostMapping("/{id}/tranfser")
+    @PostMapping("/{id}/tranfsers")
     public ResponseEntity<Void> transferFromAccount(@Valid @RequestBody TransferRequest transferRequest, @PathVariable Integer id){
         String outcome = accountService.processTransfer(transferRequest, id);
         switch(outcome){
