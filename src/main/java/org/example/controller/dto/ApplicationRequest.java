@@ -2,8 +2,6 @@ package org.example.controller.dto;
 
 import java.util.List;
 
-import org.example.repository.entity.User;
-
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -21,5 +19,5 @@ public class ApplicationRequest {
     @NotBlank(message = "password is required")
     private String password;
 
-    private List<User> applicants;
+    private List<String> jointUsernames;
 }
