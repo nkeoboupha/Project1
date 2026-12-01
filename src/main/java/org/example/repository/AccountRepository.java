@@ -1,4 +1,4 @@
-package org.example.repository.entity;
+package org.example.repository;
 
 import org.example.repository.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;

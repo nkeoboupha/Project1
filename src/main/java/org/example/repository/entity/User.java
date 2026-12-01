@@ -1,8 +1,19 @@
 package org.example.repository.entity;
 
-import jakarta.persistence.*;
-import java.util.Set;
 import java.util.HashSet;
+import java.util.Set;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name="bank_user")
@@ -23,8 +34,9 @@ public class User {
     @Column(nullable = false)
     private String lname;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String userType;
+    private UserTypeEnum userType; // changed to enum type, made new UserTypeEnum file in entity
 
     @ManyToMany
     @JoinTable(
@@ -42,7 +54,7 @@ public class User {
             String password,
             String fname,
             String lname,
-            String userType
+            UserTypeEnum userType
     ){
         this.userId = userId;
         this.username = username;
@@ -82,10 +94,10 @@ public class User {
     public void setFname(String fname){
         this.fname = fname;
     }
-    public String getUserType(){
+    public UserTypeEnum getUserType(){
         return userType;
     }
-    public void setUserType(String userType){
+    public void setUserType(UserTypeEnum userType){
         this.userType = userType;
     }
     public Set<Account> getAccounts(){
