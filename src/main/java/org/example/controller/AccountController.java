@@ -12,6 +12,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import java.util.Optional;
+import java.util.List;
+import org.example.controller.dto.ApplicationRequest;
+import org.example.controller.dto.AlterAccountRequest;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
@@ -23,9 +26,49 @@ public class AccountController {
         this.accountService = accountService;
         this.userService = userService;
     }
+    @GetMapping()
+    public ResponseEntity<List<Account>> getAccounts(){
+        return(ResponseEntity.status(200).body(accountService.getAccounts()));
+    }
+    @PostMapping()
+    public ResponseEntity<Account> createAccount(@Valid @RequestBody ApplicationRequest ar){
+        Account newAccount = accountService.createAccount(ar);
+        if(newAccount != null){
+            return ResponseEntity.status(200).body(newAccount);
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+    @PostMapping("/{id}/approvals")
+    public ResponseEntity<Void> approveAccount(@Valid @RequestBody AlterAccountRequest aac){
+        String outcome = accountService.approveAccount(aac);
+        switch(outcome){
+            case "approved":
+                return ResponseEntity.status(200).build();
+            case "unauthorized":
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            case "no pending account":
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).build();
+            default:
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+    @PostMapping("/{id}/denials")
+    public ResponseEntity<Void> denyAccount(@Valid @RequestBody AlterAccountRequest aac){
+        String outcome = accountService.denyAccount(aac);
+        switch(outcome){
+            case "denied":
+                return ResponseEntity.status(200).build();
+            case "unauthorized":
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            case "no pending account":
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).build();
+            default:
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAccount(@Valid @RequestBody AccountCredentials ac, @PathVariable Integer id){
-        String outcome = userService.deleteAccount(ac, id);
+        String outcome = accountService.deleteAccount(ac, id);
         switch(outcome){
             case "deleted":
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -52,7 +95,7 @@ public class AccountController {
         }
     }
     @PostMapping("/{id}/deposits")
-    public ResponseEntity<Void> withdrawFromAccount(@Valid @RequestBody DebitOrCreditRequest creditRequest, @PathVariable Integer id){
+    public ResponseEntity<Void> depositToAccount(@Valid @RequestBody DebitOrCreditRequest creditRequest, @PathVariable Integer id){
         String outcome = accountService.processDeposit(creditRequest, id);
         switch(outcome){
             case "accepted":
