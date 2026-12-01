@@ -64,6 +64,14 @@ public class UserService {
         return user;
     }
 
+    public User findUserByUsername(String username) {
+        User user = userRepository.findByUsername(username);
+        if (user == null) {
+            throw new IllegalArgumentException("User not found");
+        }
+        return user;
+    }
+
     private UserResponse toResponse(User user) {
         return new UserResponse(
             user.getUserId(),
