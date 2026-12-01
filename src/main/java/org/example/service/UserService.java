@@ -31,27 +31,12 @@ public class UserService {
         newUser.setUserType(UserTypeEnum.CUSTOMER); // public registration defaults to CUSTOMER
         
         User savedUser = userRepository.save(newUser);
-        return new UserResponse(
-            savedUser.getUserId(),
-            savedUser.getUsername(),
-            savedUser.getFname(),
-            savedUser.getLname(),
-            savedUser.getUserType()
-        );
+        return toResponse(savedUser);
     }
 
     public UserResponse login(AccountCredentials credentials) {
-        User user = userRepository.findByUsername(credentials.getUsername());
-        if (user == null || !user.getPassword().equals(credentials.getPassword())) {
-            throw new IllegalArgumentException("Invalid username or password");
-        }
-        return new UserResponse(
-            user.getUserId(),
-            user.getUsername(),
-            user.getFname(),
-            user.getLname(),
-            user.getUserType()
-        );
+        User user = authenticate(credentials);
+        return toResponse(user);
     }
     
     public UserResponse getUserById(Integer userId) {
@@ -59,6 +44,27 @@ public class UserService {
         if (user == null) {
             throw new IllegalArgumentException("User not found");
         }
+        return toResponse(user);
+    }
+    /**
+     * Authenticates a user based on the provided account credentials.
+     * This method is intended for internal use only, as it returns the User entity.
+     * 
+     * Needed for AccountService to authenticate users based on their credentials.
+     * 
+     * @param credentials the account credentials containing username and password
+     * @return the authenticated User entity
+     * @throws IllegalArgumentException if the username or password is invalid
+     */
+    public User authenticate(AccountCredentials credentials) {
+        User user = userRepository.findByUsername(credentials.getUsername());
+        if (user == null || !user.getPassword().equals(credentials.getPassword())) {
+            throw new IllegalArgumentException("Invalid username or password");
+        }
+        return user;
+    }
+
+    private UserResponse toResponse(User user) {
         return new UserResponse(
             user.getUserId(),
             user.getUsername(),
