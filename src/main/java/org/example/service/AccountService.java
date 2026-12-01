@@ -1,11 +1,14 @@
 package org.example.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.example.controller.dto.AccountCredentials;
 import org.example.controller.dto.AccountResponse;
 import org.example.controller.dto.AlterAccountRequest;
 import org.example.controller.dto.ApplicationRequest;
+import org.example.controller.dto.DebitOrCreditRequest;
+import org.example.controller.dto.TransferRequest;
 import org.example.repository.AccountRepository;
 import org.example.repository.entity.Account;
 import org.example.repository.entity.AccountStatusEnum;
@@ -26,20 +29,16 @@ public class AccountService {
 
     @Transactional
     public AccountResponse applyForAccount(ApplicationRequest request) {
-        // check the applicant's password; authenticate returns the logged-in user
         AccountCredentials credentials = new AccountCredentials(request.getUsername(), request.getPassword());
         User applicant = userService.authenticate(credentials);
 
-        // new account starts PENDING with a zero balance
         Account newAccount = new Account();
         newAccount.setStatus(AccountStatusEnum.PENDING);
         Account savedAccount = accountRepository.save(newAccount);
 
-        // link the applicant (both sides: User side is what JPA saves)
         applicant.getAccounts().add(savedAccount);
         savedAccount.getUsers().add(applicant);
 
-        // link any joint holders the same way
         if (request.getJointUsernames() != null) {
             for (String jointUsername : request.getJointUsernames()) {
                 User jointUser = userService.findUserByUsername(jointUsername);
@@ -60,17 +59,122 @@ public class AccountService {
         return changePendingStatus(request, AccountStatusEnum.DENIED);
     }
 
+    @Transactional
+    public AccountResponse deposit(DebitOrCreditRequest request, Integer accountId) {
+        User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
+
+        BigDecimal amount = BigDecimal.valueOf(request.getAmount());
+        validateAmount(amount);
+
+        Account account = doesUserHaveAccess(user, accountId);
+        account.setBalance(account.getBalance().add(amount));
+        
+        return toResponse(account);
+    }   
+
+    @Transactional
+    public AccountResponse withdraw(DebitOrCreditRequest request, Integer accountId) {
+        User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
+
+        BigDecimal amount = BigDecimal.valueOf(request.getAmount());
+        validateAmount(amount);
+
+        Account account = doesUserHaveAccess(user, accountId);
+        if (account.getBalance().compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Insufficient funds");
+        }
+        account.setBalance(account.getBalance().subtract(amount));
+        
+        return toResponse(account);
+    }  
+
+    @Transactional
+    public AccountResponse transfer(TransferRequest request, Integer fromAccountId) {
+        User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
+
+        BigDecimal amount = BigDecimal.valueOf(request.getAmount());
+        validateAmount(amount);
+
+        if (fromAccountId.equals(request.getAccountIdTo())) {
+            throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+
+        Account fromAccount = doesUserHaveAccess(user, fromAccountId);
+        if (fromAccount.getBalance().compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Insufficient funds");
+        }
+
+        Account toAccount = accountRepository.findById(request.getAccountIdTo())
+            .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
+        if (toAccount.getStatus() != AccountStatusEnum.APPROVED) {
+            throw new IllegalArgumentException("Destination account is not active");
+        }
+
+        fromAccount.setBalance(fromAccount.getBalance().subtract(amount));
+        toAccount.setBalance(toAccount.getBalance().add(amount));
+
+        return toResponse(fromAccount);
+    }
+
+    @Transactional 
+    public AccountResponse cancelAccount(AlterAccountRequest request) {
+        User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
+
+        if (user.getUserType() != UserTypeEnum.ADMIN) {
+            throw new IllegalArgumentException("Only admin can cancel accounts");
+        }
+
+        Account account = accountRepository.findById(request.getAccountId())
+            .orElseThrow(() -> new IllegalArgumentException("Account not found"));        
+
+        if (account.getStatus() != AccountStatusEnum.APPROVED && account.getStatus() != AccountStatusEnum.PENDING) {
+            throw new IllegalArgumentException("Only approved or pending accounts can be cancelled");
+        }
+
+        if (account.getBalance().compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalArgumentException("Account balance must be zero before cancelling");
+        }
+
+        account.setStatus(AccountStatusEnum.CANCELLED);
+        return toResponse(account);
+    }
+
+    // helpers
+    private Account doesUserHaveAccess(User user, Integer accountId) {
+        Account account = accountRepository.findById(accountId)
+            .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+
+        boolean isOwner = account.getUsers().contains(user);
+        boolean isAdmin = user.getUserType() == UserTypeEnum.ADMIN;
+
+        if (!isOwner && !isAdmin) {
+            throw new IllegalArgumentException("User does not have access to this account");
+        }
+        if (account.getStatus() != AccountStatusEnum.APPROVED) {
+            throw new IllegalArgumentException("Account is not approved.");
+        }
+        return account;
+    }
+
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
+        if (amount.scale() > 2) {
+            throw new IllegalArgumentException("Amount cannot have more than 2 decimal places");
+        }
+    }
+
     private AccountResponse changePendingStatus(AlterAccountRequest request, AccountStatusEnum newStatus) {
         AccountCredentials credentials = new AccountCredentials(request.getUsername(), request.getPassword());
         User user = userService.authenticate(credentials);
-        // only allow admin and employee to do this
+
         if (user.getUserType() != UserTypeEnum.ADMIN && user.getUserType() != UserTypeEnum.EMPLOYEE) {
             throw new IllegalArgumentException("Not allowed for this role " + user.getUserType());            
         }
-        // find the account
         Account account = accountRepository.findById(request.getAccountId())
             .orElseThrow(() -> new IllegalArgumentException("Account not found"));
-        // only pending accounts can be changed to approved or denied
+
         if (account.getStatus() != AccountStatusEnum.PENDING) {
             throw new IllegalArgumentException("Only pending accounts can be changed");
         }
