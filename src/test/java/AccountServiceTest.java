@@ -1,0 +1,119 @@
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.example.service.AccountService;
+import org.example.service.UserService;
+import org.example.repository.AccountRepository;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.example.controller.dto.AccountCredentials;
+import org.example.controller.dto.AccountResponse;
+import org.example.controller.dto.AlterAccountRequest;
+import org.example.controller.dto.ApplicationRequest;
+import org.example.controller.dto.DebitOrCreditRequest;
+import org.example.controller.dto.TransferRequest;
+import org.example.repository.AccountRepository;
+import org.example.repository.entity.Account;
+import org.example.repository.entity.AccountStatusEnum;
+import org.example.repository.entity.User;
+import org.example.repository.entity.UserTypeEnum;
+
+@ExtendWith(MockitoExtension.class)
+public class AccountServiceTest {
+    @Mock
+    private AccountRepository accountRepository;
+
+    @Mock
+    private UserService userService;
+
+    @InjectMocks
+    private AccountService accountService;
+
+    @Test
+    @DisplayName("cancelAccount should be successful when account exists and user is admin")
+    void cancelAccount_Success(){
+        //Arrange
+        AccountCredentials adminCredentials = new AccountCredentials("admin", "admin");
+        User admin = new User(1, "admin", "admin", "admin", "admin", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        Account accountToReturn = new Account(2, AccountStatusEnum.APPROVED);
+        when(accountRepository.findById(2)).thenReturn(Optional.of(accountToReturn));
+        //Act
+        AccountResponse accountResponse = accountService.cancelAccount(adminCredentials, 2);
+        //Assert
+        assertEquals(AccountStatusEnum.CANCELLED, accountResponse.getStatus());
+        assertEquals(2, accountResponse.getAccountId());
+        assertEquals(BigDecimal.ZERO, accountResponse.getBalance());
+        verify(userService).authenticate(any(AccountCredentials.class));
+        verify(accountRepository).findById(2);
+    }
+
+    @Test
+    @DisplayName("cancelAccount should throw IllegalArgumentException if credentials don't belong to an admin")
+    void cancelAccount_NotAdmin(){
+        AccountCredentials employeeCredentials = new AccountCredentials ("employee", "password");
+        User employee = new User(1, "employee", "password", "employee", "employee", UserTypeEnum.EMPLOYEE);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(employee);
+
+        assertThrows(IllegalArgumentException.class, () -> accountService.cancelAccount(employeeCredentials, 2));
+        verify(userService).authenticate(any(AccountCredentials.class));
+    }
+
+    @Test
+    @DisplayName("cancelAccount should throw IllegalArgumentException if account already denied")
+    void cancelAccount_AlreadyDenied(){
+        //Arrange
+        AccountCredentials adminCredentials = new AccountCredentials("admin", "admin");
+        User admin = new User(1, "admin", "admin", "admin", "admin", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        Account deniedAccount = new Account(2, AccountStatusEnum.DENIED);
+        when(accountRepository.findById(2)).thenReturn(Optional.of(deniedAccount));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.cancelAccount(adminCredentials, 2));
+        verify(userService).authenticate(any(AccountCredentials.class));
+        verify(accountRepository).findById(2);
+    }
+    @Test
+    @DisplayName("cancelAccount should throw IllegalArgumentException if account already cancelled")
+    void cancelAccount_AlreadyCancelled(){
+        //Arrange
+        AccountCredentials adminCredentials = new AccountCredentials("admin", "admin");
+        User admin = new User(1, "admin", "admin", "admin", "admin", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        Account cancelledAccount = new Account(2, AccountStatusEnum.CANCELLED);
+        when(accountRepository.findById(2)).thenReturn(Optional.of(cancelledAccount));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.cancelAccount(adminCredentials, 2));
+        verify(userService).authenticate(any(AccountCredentials.class));
+        verify(accountRepository).findById(2);
+    }
+
+    @Test
+    @DisplayName("cancelAccount should throw IllegalArgumentException when balance is not 0")
+    void cancelAccount(){
+        //Arrange
+        AccountCredentials adminCredentials = new AccountCredentials("admin", "admin");
+        User admin = new User(1, "admin", "admin", "admin", "admin", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        Account fundedAccount = new Account(2, AccountStatusEnum.APPROVED);
+        fundedAccount.setBalance(new BigDecimal(1.0));
+        when(accountRepository.findById(2)).thenReturn(Optional.of(fundedAccount));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.cancelAccount(adminCredentials, 2));
+        verify(userService).authenticate(any(AccountCredentials.class));
+        verify(accountRepository).findById(2);
+    }
+}
