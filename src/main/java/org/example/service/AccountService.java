@@ -117,8 +117,8 @@ public class AccountService {
     }
 
     @Transactional 
-    public AccountResponse cancelAccount(AlterAccountRequest request, Integer id) {
-        User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
+    public AccountResponse cancelAccount(AccountCredentials ac, Integer id) {
+        User user = userService.authenticate(ac);
 
         if (user.getUserType() != UserTypeEnum.ADMIN) {
             throw new IllegalArgumentException("Only admin can cancel accounts");
