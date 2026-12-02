@@ -50,13 +50,13 @@ public class AccountService {
     }
 
     @Transactional
-    public AccountResponse approveAccount(AlterAccountRequest request) {
-        return changePendingStatus(request, AccountStatusEnum.APPROVED);
+    public AccountResponse approveAccount(AlterAccountRequest request, Integer id) {
+        return changePendingStatus(request, id, AccountStatusEnum.APPROVED);
     }
 
     @Transactional
-    public AccountResponse denyAccount(AlterAccountRequest request) {
-        return changePendingStatus(request, AccountStatusEnum.DENIED);
+    public AccountResponse denyAccount(AlterAccountRequest request, Integer id) {
+        return changePendingStatus(request, id, AccountStatusEnum.DENIED);
     }
 
     @Transactional
@@ -117,14 +117,14 @@ public class AccountService {
     }
 
     @Transactional 
-    public AccountResponse cancelAccount(AlterAccountRequest request) {
+    public AccountResponse cancelAccount(AlterAccountRequest request, Integer id) {
         User user = userService.authenticate(new AccountCredentials(request.getUsername(), request.getPassword()));
 
         if (user.getUserType() != UserTypeEnum.ADMIN) {
             throw new IllegalArgumentException("Only admin can cancel accounts");
         }
 
-        Account account = accountRepository.findById(request.getAccountId())
+        Account account = accountRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Account not found"));        
 
         if (account.getStatus() != AccountStatusEnum.APPROVED && account.getStatus() != AccountStatusEnum.PENDING) {
@@ -165,14 +165,14 @@ public class AccountService {
         }
     }
 
-    private AccountResponse changePendingStatus(AlterAccountRequest request, AccountStatusEnum newStatus) {
+    private AccountResponse changePendingStatus(AlterAccountRequest request, Integer id, AccountStatusEnum newStatus) {
         AccountCredentials credentials = new AccountCredentials(request.getUsername(), request.getPassword());
         User user = userService.authenticate(credentials);
 
         if (user.getUserType() != UserTypeEnum.ADMIN && user.getUserType() != UserTypeEnum.EMPLOYEE) {
             throw new IllegalArgumentException("Not allowed for this role " + user.getUserType());            
         }
-        Account account = accountRepository.findById(request.getAccountId())
+        Account account = accountRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Account not found"));
 
         if (account.getStatus() != AccountStatusEnum.PENDING) {

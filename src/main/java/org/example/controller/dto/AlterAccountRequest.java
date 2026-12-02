@@ -18,7 +18,4 @@ public class AlterAccountRequest {
 
     @NotBlank(message = "password is required")
     String password;
-
-    @NotBlank(message = "account ID is required")
-    Integer accountId;
 }

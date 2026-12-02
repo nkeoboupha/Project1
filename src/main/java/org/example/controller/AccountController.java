@@ -1,12 +1,12 @@
 package org.example.controller;
 
 import org.example.repository.entity.User;
-import org.example.repository.entity.Account;
 import org.example.service.UserService;
 import org.example.service.AccountService;
 import org.example.controller.dto.AccountCredentials;
 import org.example.controller.dto.DebitOrCreditRequest;
 import org.example.controller.dto.TransferRequest;
+import org.example.controller.dto.AccountResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -27,12 +27,12 @@ public class AccountController {
         this.userService = userService;
     }
     @GetMapping()
-    public ResponseEntity<List<Account>> getAccounts(){
+    public ResponseEntity<List<AccountResponse>> getAccounts(){
         return(ResponseEntity.status(200).body(accountService.getAccounts()));
     }
     @PostMapping()
-    public ResponseEntity<Account> createAccount(@Valid @RequestBody ApplicationRequest ar){
-        Account newAccount = accountService.createAccount(ar);
+    public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody ApplicationRequest ar){
+        AccountResponse newAccount = accountService.applyForAccount(ar);
         if(newAccount != null){
             return ResponseEntity.status(200).body(newAccount);
         }
@@ -68,7 +68,7 @@ public class AccountController {
     }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAccount(@Valid @RequestBody AccountCredentials ac, @PathVariable Integer id){
-        String outcome = accountService.deleteAccount(ac, id);
+        String outcome = accountService.cancelAccount(ac, id);
         switch(outcome){
             case "deleted":
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
