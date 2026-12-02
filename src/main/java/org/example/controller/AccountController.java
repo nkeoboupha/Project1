@@ -20,7 +20,7 @@ public class AccountController {
     public AccountController(AccountService accountService){
         this.accountService = accountService;
     }
-    @PostMapping()
+    @PostMapping
     public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody ApplicationRequest ar){
         return ResponseEntity.status(HttpStatus.CREATED).body(accountService.applyForAccount(ar));
     }
@@ -44,7 +44,7 @@ public class AccountController {
     public ResponseEntity<AccountResponse> depositToAccount(@Valid @RequestBody DebitOrCreditRequest creditRequest, @PathVariable Integer id){
         return ResponseEntity.status(HttpStatus.OK).body(accountService.deposit(creditRequest, id));
     }
-    @PostMapping("/{id}/tranfsers")
+    @PostMapping("/{id}/transfers")
     public ResponseEntity<AccountResponse> transferFromAccount(@Valid @RequestBody TransferRequest transferRequest, @PathVariable Integer id){
         return ResponseEntity.status(HttpStatus.OK).body(accountService.transfer(transferRequest, id));
     }
