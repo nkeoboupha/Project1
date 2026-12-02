@@ -40,7 +40,7 @@ public class User {
 
     @ManyToMany
     @JoinTable(
-            name="hasAccount",
+            name="has_account",
             joinColumns = @JoinColumn(name="userId"),
             inverseJoinColumns = @JoinColumn(name="accountId")
     )

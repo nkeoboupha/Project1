@@ -4,6 +4,7 @@ import lombok.NoArgsConstructor;
 import lombok.Getter;
 import lombok.AllArgsConstructor;
 import lombok.Setter;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 
 
@@ -19,6 +20,6 @@ public class DebitOrCreditRequest {
     @NotBlank(message = "password is required")
     private String password;
 
-    @NotBlank(message = "amount is required")
+    @NotNull(message = "amount is required")
     private Double amount;
 }
