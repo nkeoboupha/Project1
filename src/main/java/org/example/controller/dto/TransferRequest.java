@@ -1,6 +1,7 @@
 package org.example.controller.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,9 +20,9 @@ public class TransferRequest {
     @NotBlank(message = "password is required")
     private String password;
 
-    @NotBlank(message = "destination account Id is required")
+    @NotNull(message = "destination account Id is required")
     private Integer accountIdTo;
 
-    @NotBlank(message = "amount is required")
+    @NotNull(message = "amount is required")
     private Double amount;
 }
