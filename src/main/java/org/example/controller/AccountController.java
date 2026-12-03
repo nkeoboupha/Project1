@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.example.controller.dto.ApplicationRequest;
 import org.example.controller.dto.AlterAccountRequest;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
@@ -19,6 +20,14 @@ public class AccountController {
 
     public AccountController(AccountService accountService){
         this.accountService = accountService;
+    }
+    @GetMapping
+    public ResponseEntity<List<AccountResponse>> getAccounts(
+            @RequestHeader("Username") String username,
+            @RequestHeader("Password") String password
+    ){
+        AccountCredentials ac = new AccountCredentials(username, password);
+        return ResponseEntity.status(HttpStatus.OK).body(accountService.getAllAccounts(ac));
     }
     @PostMapping
     public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody ApplicationRequest ar){
