@@ -44,7 +44,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.OK).body(userService.getUserById(credentials, id));
     }
 
-    @GetMapping("/getAllCustomers")
+    @GetMapping("/customers")
     public ResponseEntity<List<UserResponse>> getAllCustomers(@RequestHeader String username, @RequestHeader String password) {
         AccountCredentials credentials = new AccountCredentials(username, password);
         return ResponseEntity.status(HttpStatus.OK).body(userService.getAllCustomers(credentials));
