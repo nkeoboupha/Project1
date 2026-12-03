@@ -1,11 +1,21 @@
 package org.example.controller;
+import java.util.List;
+
 import org.example.controller.dto.AccountCredentials;
 import org.example.controller.dto.RegisterRequest;
 import org.example.controller.dto.UserResponse;
 import org.example.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
@@ -29,8 +39,15 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Integer id) {
-        return ResponseEntity.status(HttpStatus.OK).body(userService.getUserById(id));
+    public ResponseEntity<UserResponse> getUserById(@RequestHeader String username, @RequestHeader String password, @PathVariable Integer id) {
+        AccountCredentials credentials = new AccountCredentials(username, password);
+        return ResponseEntity.status(HttpStatus.OK).body(userService.getUserById(credentials, id));
+    }
+
+    @GetMapping("/customers")
+    public ResponseEntity<List<UserResponse>> getAllCustomers(@RequestHeader String username, @RequestHeader String password) {
+        AccountCredentials credentials = new AccountCredentials(username, password);
+        return ResponseEntity.status(HttpStatus.OK).body(userService.getAllCustomers(credentials));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
