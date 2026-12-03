@@ -1,5 +1,7 @@
 package org.example.service;
 
+import java.util.List;
+
 import org.example.controller.dto.AccountCredentials;
 import org.example.controller.dto.RegisterRequest;
 import org.example.controller.dto.UserResponse;
@@ -39,12 +41,25 @@ public class UserService {
         return toResponse(user);
     }
     
-    public UserResponse getUserById(Integer userId) {
-        User user = userRepository.findById(userId).orElse(null);
-        if (user == null) {
-            throw new IllegalArgumentException("User not found");
+    public UserResponse getUserById(AccountCredentials credentials, Integer userId) {
+        User requestingUser = authenticate(credentials);
+        boolean isAdminOrEmployee = requestingUser.getUserType() == UserTypeEnum.ADMIN || requestingUser.getUserType() == UserTypeEnum.EMPLOYEE;
+        boolean isRequestingOwnData = requestingUser.getUserId().equals(userId);
+        if (!isAdminOrEmployee && !isRequestingOwnData) {
+            throw new IllegalArgumentException("Not allowed for this role " + requestingUser.getUserType());
         }
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return toResponse(user);
+    }
+
+    public List<UserResponse> getAllCustomers(AccountCredentials credentials) {
+        User requestingUser = authenticate(credentials);
+        if (requestingUser.getUserType() != UserTypeEnum.ADMIN && requestingUser.getUserType() != UserTypeEnum.EMPLOYEE) {
+            throw new IllegalArgumentException("Not allowed for this role " + requestingUser.getUserType());
+        }
+        List<User> customers = userRepository.findByUserType(UserTypeEnum.CUSTOMER);
+        return customers.stream().map(this::toResponse).toList();
     }
     /**
      * Authenticates a user based on the provided account credentials.
