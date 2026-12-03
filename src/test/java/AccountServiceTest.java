@@ -120,8 +120,8 @@ public class AccountServiceTest {
     }
 
     @Test
-    @DisplayName("transfer should be successful if there are adequate funds in the source account and the destination account  exists")
-    void transfer_Success(){
+    @DisplayName("transfer should be successful if the customer owns both accounts")
+    void transfer_Success_CustomerOwnsAccounts(){
         //Arrange
         Integer accountIdFrom = 1;
         TransferRequest transferRequest = new TransferRequest("customer1", "password", 2, 1.0);
@@ -134,7 +134,179 @@ public class AccountServiceTest {
         accountFrom.setUsers(accountOwners);
         accountTo.setUsers(accountOwners);
         when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));
         //Act
         AccountResponse response = accountService.transfer(transferRequest, accountIdFrom);
+        //Verify
+        assertEquals(1, response.getAccountId());
+        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());
+        assertEquals(BigDecimal.valueOf(9.0), response.getBalance());
+        assertTrue(response.getOwners().contains("customer1"));
+    }
+    @Test
+    @DisplayName("transfer should be successful if an admin makes the request")
+    void transfer_Success_AdminMakesRequest(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));
+        //Act
+        AccountResponse response = accountService.transfer(transferRequest, accountIdFrom);
+        //Verify
+        assertEquals(1, response.getAccountId());
+        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());
+        assertEquals(BigDecimal.valueOf(9.0), response.getBalance());
+    }
+
+    @Test
+    @DisplayName("transfer should throw if destination id same as source id")
+    void transfer_SameAccount(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("customer1", "password", 1, 1.0);
+        User accountOwner = new User(1, "customer1", "password", "customer", "one", UserTypeEnum.CUSTOMER);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);
+        //Act
+        //Verify
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+        verify(userService).authenticate(any(AccountCredentials.class));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if amount specified to more than 2 decimal places")
+    void transfer_MoreThanTwoDecimalPlaces(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.001);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if amount is negative")
+    void transfer_NegativeAmount(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, -1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if source account has insufficient funds")
+    void transfer_InsufficientFunds(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 100.00);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if source account not approved")
+    void transfer_SourceAccountNotApproved(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.00);
+        Account accountFrom = new Account(1, AccountStatusEnum.DENIED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if destination account not approved")
+    void transfer_DestinationNotApproved(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.DENIED);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if destination account does not exist")
+    void transfer_DestinationAccountDoesntExist(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        when(accountRepository.findById(2)).thenReturn(Optional.empty());
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if source account does not exist")
+    void transfer_SourceAccountDoesntExist(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("admin1", "password", 2, 1.0);
+        User admin = new User(1, "admin1", "password", "admin", "one", UserTypeEnum.ADMIN);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);
+        when(accountRepository.findById(1)).thenReturn(Optional.empty());
+        //Act
+        //Assert
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
+    }
+
+    @Test
+    @DisplayName("transfer should throw if customer does not own source account")
+    void transfer_CustomerDoesNotOwnSourceAccount(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("customer1", "password", 2, 1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User accountOwner = new User(1, "customer1", "password", "customer", "one", UserTypeEnum.CUSTOMER);
+        accountTo.setUsers(new HashSet<>());
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);
+        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));
+        //Act
+        //Verify
+        assertThrows(IllegalArgumentException.class, () -> accountService.transfer(transferRequest, accountIdFrom));
     }
 }
