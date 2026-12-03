@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccountController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AccountServiceTest Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.example.controller</a> &gt; <span class="el_source">AccountController.java</span></div><h1>AccountController.java</h1><pre class="source lang-java linenums">package org.example.controller;
+
+import org.example.service.AccountService;
+import org.example.controller.dto.AccountCredentials;
+import org.example.controller.dto.DebitOrCreditRequest;
+import org.example.controller.dto.TransferRequest;
+import org.example.controller.dto.AccountResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.example.controller.dto.ApplicationRequest;
+import org.example.controller.dto.AlterAccountRequest;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/v1/accounts&quot;)
+public class AccountController {
+    private final AccountService accountService;
+
+<span class="nc" id="L21">    public AccountController(AccountService accountService){</span>
+<span class="nc" id="L22">        this.accountService = accountService;</span>
+<span class="nc" id="L23">    }</span>
+    @GetMapping
+    public ResponseEntity&lt;List&lt;AccountResponse&gt;&gt; getAccounts(
+            @RequestHeader(&quot;Username&quot;) String username,
+            @RequestHeader(&quot;Password&quot;) String password
+    ){
+<span class="nc" id="L29">        AccountCredentials ac = new AccountCredentials(username, password);</span>
+<span class="nc" id="L30">        return ResponseEntity.status(HttpStatus.OK).body(accountService.getAllAccounts(ac));</span>
+    }
+    @PostMapping
+    public ResponseEntity&lt;AccountResponse&gt; createAccount(@Valid @RequestBody ApplicationRequest ar){
+<span class="nc" id="L34">        return ResponseEntity.status(HttpStatus.CREATED).body(accountService.applyForAccount(ar));</span>
+    }
+    @PostMapping(&quot;/{id}/approvals&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; approveAccount(@Valid @RequestBody AlterAccountRequest aac, @PathVariable Integer id){
+<span class="nc" id="L38">        return ResponseEntity.status(HttpStatus.OK).body(accountService.approveAccount(aac, id));</span>
+    }
+    @PostMapping(&quot;/{id}/denials&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; denyAccount(@Valid @RequestBody AlterAccountRequest aac, @PathVariable Integer id){
+<span class="nc" id="L42">        return ResponseEntity.status(HttpStatus.OK).body(accountService.denyAccount(aac, id));</span>
+    }
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; deleteAccount(@Valid @RequestBody AccountCredentials ac, @PathVariable Integer id){
+<span class="nc" id="L46">        return ResponseEntity.status(HttpStatus.OK).body(accountService.cancelAccount(ac, id));</span>
+    }
+    @PostMapping(&quot;/{id}/withdrawals&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; withdrawFromAccount(@Valid @RequestBody DebitOrCreditRequest debitRequest, @PathVariable Integer id){
+<span class="nc" id="L50">        return ResponseEntity.status(HttpStatus.OK).body(accountService.withdraw(debitRequest, id));</span>
+    }
+    @PostMapping(&quot;/{id}/deposits&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; depositToAccount(@Valid @RequestBody DebitOrCreditRequest creditRequest, @PathVariable Integer id){
+<span class="nc" id="L54">        return ResponseEntity.status(HttpStatus.OK).body(accountService.deposit(creditRequest, id));</span>
+    }
+    @PostMapping(&quot;/{id}/transfers&quot;)
+    public ResponseEntity&lt;AccountResponse&gt; transferFromAccount(@Valid @RequestBody TransferRequest transferRequest, @PathVariable Integer id){
+<span class="nc" id="L58">        return ResponseEntity.status(HttpStatus.OK).body(accountService.transfer(transferRequest, id));</span>
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    public String handleBadData(IllegalArgumentException iae){
+<span class="nc" id="L64">        return iae.getMessage();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

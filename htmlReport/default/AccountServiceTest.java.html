@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AccountServiceTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AccountServiceTest Coverage Results</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">AccountServiceTest.java</span></div><h1>AccountServiceTest.java</h1><pre class="source lang-java linenums">import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.example.service.AccountService;
+import org.example.service.UserService;
+import org.example.repository.AccountRepository;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.example.controller.dto.AccountCredentials;
+import org.example.controller.dto.AccountResponse;
+import org.example.controller.dto.AlterAccountRequest;
+import org.example.controller.dto.ApplicationRequest;
+import org.example.controller.dto.DebitOrCreditRequest;
+import org.example.controller.dto.TransferRequest;
+import org.example.repository.AccountRepository;
+import org.example.repository.entity.Account;
+import org.example.repository.entity.AccountStatusEnum;
+import org.example.repository.entity.User;
+import org.example.repository.entity.UserTypeEnum;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.ArrayList;
+
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L35">public class AccountServiceTest {</span>
+    @Mock
+    private AccountRepository accountRepository;
+
+    @Mock
+    private UserService userService;
+
+    @InjectMocks
+    private AccountService accountService;
+
+    @Test
+    @DisplayName(&quot;cancelAccount should be successful when account exists and user is admin&quot;)
+    void cancelAccount_Success(){
+        //Arrange
+<span class="fc" id="L49">        AccountCredentials adminCredentials = new AccountCredentials(&quot;admin&quot;, &quot;admin&quot;);</span>
+<span class="fc" id="L50">        User admin = new User(1, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L51">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L52">        Account accountToReturn = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L53">        when(accountRepository.findById(2)).thenReturn(Optional.of(accountToReturn));</span>
+        //Act
+<span class="fc" id="L55">        AccountResponse accountResponse = accountService.cancelAccount(adminCredentials, 2);</span>
+        //Assert
+<span class="fc" id="L57">        assertEquals(AccountStatusEnum.CANCELLED, accountResponse.getStatus());</span>
+<span class="fc" id="L58">        assertEquals(2, accountResponse.getAccountId());</span>
+<span class="fc" id="L59">        assertEquals(BigDecimal.ZERO, accountResponse.getBalance());</span>
+<span class="fc" id="L60">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L61">        verify(accountRepository).findById(2);</span>
+<span class="fc" id="L62">    }</span>
+
+    @Test
+    @DisplayName(&quot;cancelAccount should throw IllegalArgumentException if credentials don't belong to an admin&quot;)
+    void cancelAccount_NotAdmin(){
+<span class="fc" id="L67">        AccountCredentials employeeCredentials = new AccountCredentials (&quot;employee&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L68">        User employee = new User(1, &quot;employee&quot;, &quot;password&quot;, &quot;employee&quot;, &quot;employee&quot;, UserTypeEnum.EMPLOYEE);</span>
+<span class="fc" id="L69">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(employee);</span>
+
+<span class="pc" id="L71">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.cancelAccount(employeeCredentials, 2));</span>
+<span class="fc" id="L72">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L73">    }</span>
+
+    @Test
+    @DisplayName(&quot;cancelAccount should throw IllegalArgumentException if account already denied&quot;)
+    void cancelAccount_AlreadyDenied(){
+        //Arrange
+<span class="fc" id="L79">        AccountCredentials adminCredentials = new AccountCredentials(&quot;admin&quot;, &quot;admin&quot;);</span>
+<span class="fc" id="L80">        User admin = new User(1, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L81">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L82">        Account deniedAccount = new Account(2, AccountStatusEnum.DENIED);</span>
+<span class="fc" id="L83">        when(accountRepository.findById(2)).thenReturn(Optional.of(deniedAccount));</span>
+        //Act
+        //Assert
+<span class="pc" id="L86">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.cancelAccount(adminCredentials, 2));</span>
+<span class="fc" id="L87">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L88">        verify(accountRepository).findById(2);</span>
+<span class="fc" id="L89">    }</span>
+    @Test
+    @DisplayName(&quot;cancelAccount should throw IllegalArgumentException if account already cancelled&quot;)
+    void cancelAccount_AlreadyCancelled(){
+        //Arrange
+<span class="fc" id="L94">        AccountCredentials adminCredentials = new AccountCredentials(&quot;admin&quot;, &quot;admin&quot;);</span>
+<span class="fc" id="L95">        User admin = new User(1, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L96">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L97">        Account cancelledAccount = new Account(2, AccountStatusEnum.CANCELLED);</span>
+<span class="fc" id="L98">        when(accountRepository.findById(2)).thenReturn(Optional.of(cancelledAccount));</span>
+        //Act
+        //Assert
+<span class="pc" id="L101">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.cancelAccount(adminCredentials, 2));</span>
+<span class="fc" id="L102">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L103">        verify(accountRepository).findById(2);</span>
+<span class="fc" id="L104">    }</span>
+
+    @Test
+    @DisplayName(&quot;cancelAccount should throw IllegalArgumentException when balance is not 0&quot;)
+    void cancelAccount(){
+        //Arrange
+<span class="fc" id="L110">        AccountCredentials adminCredentials = new AccountCredentials(&quot;admin&quot;, &quot;admin&quot;);</span>
+<span class="fc" id="L111">        User admin = new User(1, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, &quot;admin&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L112">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L113">        Account fundedAccount = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L114">        fundedAccount.setBalance(new BigDecimal(1.0));</span>
+<span class="fc" id="L115">        when(accountRepository.findById(2)).thenReturn(Optional.of(fundedAccount));</span>
+        //Act
+        //Assert
+<span class="pc" id="L118">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.cancelAccount(adminCredentials, 2));</span>
+<span class="fc" id="L119">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L120">        verify(accountRepository).findById(2);</span>
+<span class="fc" id="L121">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should be successful if the customer owns both accounts&quot;)
+    void transfer_Success_CustomerOwnsAccounts(){
+        //Arrange
+<span class="fc" id="L127">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L128">        TransferRequest transferRequest = new TransferRequest(&quot;customer1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L129">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L130">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L131">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L132">        User accountOwner = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L133">        Set&lt;User&gt; accountOwners = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L134">        accountOwners.add(accountOwner);</span>
+<span class="fc" id="L135">        accountFrom.setUsers(accountOwners);</span>
+<span class="fc" id="L136">        accountTo.setUsers(accountOwners);</span>
+<span class="fc" id="L137">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);</span>
+<span class="fc" id="L138">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+<span class="fc" id="L139">        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));</span>
+        //Act
+<span class="fc" id="L141">        AccountResponse response = accountService.transfer(transferRequest, accountIdFrom);</span>
+        //Verify
+<span class="fc" id="L143">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L144">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L145">        assertEquals(BigDecimal.valueOf(9.0), response.getBalance());</span>
+<span class="fc" id="L146">        assertTrue(response.getOwners().contains(&quot;customer1&quot;));</span>
+<span class="fc" id="L147">    }</span>
+    @Test
+    @DisplayName(&quot;transfer should be successful if an admin makes the request&quot;)
+    void transfer_Success_AdminMakesRequest(){
+        //Arrange
+<span class="fc" id="L152">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L153">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L154">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L155">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L156">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L157">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L158">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L159">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+<span class="fc" id="L160">        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));</span>
+        //Act
+<span class="fc" id="L162">        AccountResponse response = accountService.transfer(transferRequest, accountIdFrom);</span>
+        //Verify
+<span class="fc" id="L164">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L165">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L166">        assertEquals(BigDecimal.valueOf(9.0), response.getBalance());</span>
+<span class="fc" id="L167">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if destination id same as source id&quot;)
+    void transfer_SameAccount(){
+        //Arrange
+<span class="fc" id="L173">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L174">        TransferRequest transferRequest = new TransferRequest(&quot;customer1&quot;, &quot;password&quot;, 1, 1.0);</span>
+<span class="fc" id="L175">        User accountOwner = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L176">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);</span>
+        //Act
+        //Verify
+<span class="pc" id="L179">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L180">        verify(userService).authenticate(any(AccountCredentials.class));</span>
+<span class="fc" id="L181">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if amount specified to more than 2 decimal places&quot;)
+    void transfer_MoreThanTwoDecimalPlaces(){
+        //Arrange
+<span class="fc" id="L187">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L188">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.001);</span>
+<span class="fc" id="L189">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L190">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L191">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L192">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L193">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+        //Act
+        //Assert
+<span class="pc" id="L196">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L197">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if amount is negative&quot;)
+    void transfer_NegativeAmount(){
+        //Arrange
+<span class="fc" id="L203">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L204">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, -1.0);</span>
+<span class="fc" id="L205">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L206">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L207">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L208">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L209">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+        //Act
+        //Assert
+<span class="pc" id="L212">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L213">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if source account has insufficient funds&quot;)
+    void transfer_InsufficientFunds(){
+        //Arrange
+<span class="fc" id="L219">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L220">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 100.00);</span>
+<span class="fc" id="L221">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L222">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L223">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L224">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L225">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L226">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+        //Act
+        //Assert
+<span class="pc" id="L229">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L230">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if source account not approved&quot;)
+    void transfer_SourceAccountNotApproved(){
+        //Arrange
+<span class="fc" id="L236">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L237">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.00);</span>
+<span class="fc" id="L238">        Account accountFrom = new Account(1, AccountStatusEnum.DENIED);</span>
+<span class="fc" id="L239">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L240">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L241">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+        //Act
+        //Assert
+<span class="pc" id="L244">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L245">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if destination account not approved&quot;)
+    void transfer_DestinationNotApproved(){
+        //Arrange
+<span class="fc" id="L251">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L252">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L253">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L254">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L255">        Account accountTo = new Account(2, AccountStatusEnum.DENIED);</span>
+<span class="fc" id="L256">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L257">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L258">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+<span class="fc" id="L259">        when(accountRepository.findById(2)).thenReturn(Optional.of(accountTo));</span>
+        //Act
+        //Assert
+<span class="pc" id="L262">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L263">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if destination account does not exist&quot;)
+    void transfer_DestinationAccountDoesntExist(){
+        //Arrange
+<span class="fc" id="L269">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L270">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L271">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L272">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L273">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L274">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L275">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+<span class="fc" id="L276">        when(accountRepository.findById(2)).thenReturn(Optional.empty());</span>
+        //Act
+        //Assert
+<span class="pc" id="L279">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L280">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if source account does not exist&quot;)
+    void transfer_SourceAccountDoesntExist(){
+        //Arrange
+<span class="fc" id="L286">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L287">        TransferRequest transferRequest = new TransferRequest(&quot;admin1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L288">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L289">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L290">        when(accountRepository.findById(1)).thenReturn(Optional.empty());</span>
+        //Act
+        //Assert
+<span class="pc" id="L293">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L294">    }</span>
+
+    @Test
+    @DisplayName(&quot;transfer should throw if customer does not own source account&quot;)
+    void transfer_CustomerDoesNotOwnSourceAccount(){
+        //Arrange
+<span class="fc" id="L300">        Integer accountIdFrom = 1;</span>
+<span class="fc" id="L301">        TransferRequest transferRequest = new TransferRequest(&quot;customer1&quot;, &quot;password&quot;, 2, 1.0);</span>
+<span class="fc" id="L302">        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L303">        accountFrom.setBalance(BigDecimal.valueOf(10));</span>
+<span class="fc" id="L304">        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L305">        User accountOwner = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L306">        accountTo.setUsers(new HashSet&lt;&gt;());</span>
+<span class="fc" id="L307">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);</span>
+<span class="fc" id="L308">        when(accountRepository.findById(1)).thenReturn(Optional.of(accountFrom));</span>
+        //Act
+        //Verify
+<span class="pc" id="L311">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.transfer(transferRequest, accountIdFrom));</span>
+<span class="fc" id="L312">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should be successful if customer owns account&quot;)
+    void withdraw_Success_CustomerOwnsAccount(){
+        //Arrange
+<span class="fc" id="L318">        Integer accountId = 1;</span>
+<span class="fc" id="L319">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L320">                new DebitOrCreditRequest(&quot;customer1&quot;, &quot;password&quot;, 1.00);</span>
+<span class="fc" id="L321">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L322">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L323">        User customer = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L324">        account.getUsers().add(customer);</span>
+<span class="fc" id="L325">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(customer);</span>
+<span class="fc" id="L326">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="fc" id="L328">        AccountResponse response = accountService.withdraw(debitRequest, accountId);</span>
+        //Assert
+<span class="fc" id="L330">        assertEquals(BigDecimal.valueOf(9.00), response.getBalance());</span>
+<span class="fc" id="L331">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L332">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L333">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should be successful if initiated by admin&quot;)
+    void withdraw_Success_AdminInitiates(){
+        //Arrange
+<span class="fc" id="L339">        Integer accountId = 1;</span>
+<span class="fc" id="L340">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L341">                new DebitOrCreditRequest(&quot;admin1&quot;, &quot;password&quot;, 1.00);</span>
+<span class="fc" id="L342">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L343">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L344">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L345">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L346">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="fc" id="L348">        AccountResponse response = accountService.withdraw(debitRequest, accountId);</span>
+        //Assert
+<span class="fc" id="L350">        assertEquals(BigDecimal.valueOf(9.00), response.getBalance());</span>
+<span class="fc" id="L351">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L352">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L353">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should throw if there are insufficient funds&quot;)
+    void withdraw_InsufficientFunds(){
+        //Arrange
+<span class="fc" id="L359">        Integer accountId = 1;</span>
+<span class="fc" id="L360">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L361">                new DebitOrCreditRequest(&quot;admin1&quot;, &quot;password&quot;, 100.00);</span>
+<span class="fc" id="L362">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L363">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L364">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L365">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L366">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="pc" id="L368">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.withdraw(debitRequest, accountId));</span>
+<span class="fc" id="L369">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should throw if a negative amount is given&quot;)
+    void withdraw_NegativeDebit(){
+        //Arrange
+<span class="fc" id="L375">        Integer accountId = 1;</span>
+<span class="fc" id="L376">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L377">                new DebitOrCreditRequest(&quot;admin1&quot;, &quot;password&quot;, -1.00);</span>
+<span class="fc" id="L378">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L379">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L380">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L381">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+        //Act
+<span class="pc" id="L383">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.withdraw(debitRequest, accountId));</span>
+<span class="fc" id="L384">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should throw if more than 2 places after the decimal are used&quot;)
+    void withdraw_MoreThanTwoDecimalPlaces(){
+        //Arrange
+<span class="fc" id="L390">        Integer accountId = 1;</span>
+<span class="fc" id="L391">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L392">                new DebitOrCreditRequest(&quot;admin1&quot;, &quot;password&quot;, 1.001);</span>
+<span class="fc" id="L393">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L394">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L395">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L396">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+        //Act
+<span class="pc" id="L398">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.withdraw(debitRequest, accountId));</span>
+<span class="fc" id="L399">    }</span>
+
+    @Test
+    @DisplayName(&quot;withdraw should throw if customer does not own account&quot;)
+    void withdraw_CustomerDoesNotOwnAccount(){
+        //Arrange
+<span class="fc" id="L405">        Integer accountId = 1;</span>
+<span class="fc" id="L406">        DebitOrCreditRequest debitRequest =</span>
+<span class="fc" id="L407">                new DebitOrCreditRequest(&quot;customer1&quot;, &quot;password&quot;, 1.00);</span>
+<span class="fc" id="L408">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L409">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L410">        User customer = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L411">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(customer);</span>
+<span class="fc" id="L412">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+        //Assert
+<span class="pc" id="L415">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.withdraw(debitRequest, accountId));</span>
+<span class="fc" id="L416">    }</span>
+
+    @Test
+    @DisplayName(&quot;deposit should succeed if customer owns account&quot;)
+    void deposit_Success_CustomerOwnsAccount(){
+        //Arrange
+<span class="fc" id="L422">        Integer accountId = 1;</span>
+<span class="fc" id="L423">        DebitOrCreditRequest creditRequest =</span>
+<span class="fc" id="L424">                new DebitOrCreditRequest(&quot;customer1&quot;, &quot;password&quot;, 1.00);</span>
+<span class="fc" id="L425">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L426">        account.setBalance(BigDecimal.valueOf(10.00));</span>
+<span class="fc" id="L427">        User customer = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L428">        account.getUsers().add(customer);</span>
+<span class="fc" id="L429">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(customer);</span>
+<span class="fc" id="L430">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="fc" id="L432">        AccountResponse response = accountService.deposit(creditRequest, accountId);</span>
+        //Assert
+<span class="fc" id="L434">        assertEquals(BigDecimal.valueOf(11.00), response.getBalance());</span>
+<span class="fc" id="L435">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L436">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L437">    }</span>
+
+    @Test
+    @DisplayName(&quot;denyAccount should succeed if account is pending&quot;)
+    void denyAccount_Success(){
+        //Arrange
+<span class="fc" id="L443">        Account account = new Account(1, AccountStatusEnum.PENDING);</span>
+<span class="fc" id="L444">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L445">        AlterAccountRequest aar = new AlterAccountRequest(&quot;admin1&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L446">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L447">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="fc" id="L449">        AccountResponse response = accountService.denyAccount(aar, 1);</span>
+        //Assert
+<span class="fc" id="L451">        assertEquals(AccountStatusEnum.DENIED, response.getStatus());</span>
+<span class="fc" id="L452">    }</span>
+
+    @Test
+    @DisplayName(&quot;approveAccount should not succeed if account is not pending&quot;)
+    void acceptAccount_Success(){
+        //Arrange
+<span class="fc" id="L458">        Account account = new Account(1, AccountStatusEnum.PENDING);</span>
+<span class="fc" id="L459">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L460">        AlterAccountRequest aar = new AlterAccountRequest(&quot;admin1&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L461">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L462">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+<span class="fc" id="L464">        AccountResponse response = accountService.approveAccount(aar, 1);</span>
+        //Assert
+<span class="fc" id="L466">        assertEquals(AccountStatusEnum.APPROVED, response.getStatus());</span>
+<span class="fc" id="L467">    }</span>
+
+    @Test
+    @DisplayName(&quot;approveAccount should not succeed if account is not pending&quot;)
+    void acceptAccount_NotPending(){
+        //Arrange
+<span class="fc" id="L473">        Account account = new Account(1, AccountStatusEnum.APPROVED);</span>
+<span class="fc" id="L474">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;one&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L475">        AlterAccountRequest aar = new AlterAccountRequest(&quot;admin1&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L476">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L477">        when(accountRepository.findById(1)).thenReturn(Optional.of(account));</span>
+        //Act
+        //Assert
+<span class="pc" id="L480">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.approveAccount(aar, 1));</span>
+<span class="fc" id="L481">    }</span>
+
+    @Test
+    @DisplayName(&quot;getAllAccounts should return list of account responses&quot;)
+    void getAllAccounts_Success(){
+<span class="fc" id="L486">        AccountCredentials ac = new AccountCredentials(&quot;admin1&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L487">        User admin = new User(1, &quot;admin1&quot;, &quot;password&quot;, &quot;admin&quot;, &quot;admin&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L488">        List&lt;Account&gt; accountsFromRepository = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L489">        accountsFromRepository.add(new Account(1, AccountStatusEnum.DENIED));</span>
+<span class="fc" id="L490">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(admin);</span>
+<span class="fc" id="L491">        when(accountRepository.findAll()).thenReturn(accountsFromRepository);</span>
+        //Act
+<span class="fc" id="L493">        List&lt;AccountResponse&gt; accounts = accountService.getAllAccounts(ac);</span>
+        //Assert
+<span class="fc" id="L495">        assertEquals(1, accounts.size());</span>
+<span class="fc" id="L496">        assertEquals(AccountStatusEnum.DENIED, accounts.get(0).getStatus());</span>
+<span class="fc" id="L497">        assertEquals(1, accounts.get(0).getAccountId());</span>
+<span class="fc" id="L498">    }</span>
+    @Test
+    @DisplayName(&quot;getAllAccounts throw if user is not an employee or admin&quot;)
+    void getAllAccounts_NotAuthorized(){
+<span class="fc" id="L502">        AccountCredentials ac = new AccountCredentials(&quot;customer1&quot;, &quot;password&quot;);</span>
+<span class="fc" id="L503">        User customer = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L504">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(customer);</span>
+        //Act
+        //Assert
+<span class="pc" id="L507">        assertThrows(IllegalArgumentException.class, () -&gt; accountService.getAllAccounts(ac));</span>
+<span class="fc" id="L508">    }</span>
+    @Test
+    @DisplayName(&quot;apply for account should succeed if customer exists&quot;)
+    void applyForAccount_Success(){
+<span class="fc" id="L512">        User customer = new User(1, &quot;customer1&quot;, &quot;password&quot;, &quot;customer&quot;, &quot;one&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L513">        ApplicationRequest applicationRequest = new ApplicationRequest(&quot;customer1&quot;, &quot;password&quot;, new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L514">        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(customer);</span>
+<span class="fc" id="L515">        when(accountRepository.save(any(Account.class))).thenReturn(new Account(1, AccountStatusEnum.PENDING));</span>
+        //Act
+<span class="fc" id="L517">        AccountResponse response = accountService.applyForAccount(applicationRequest);</span>
+        //Assert
+<span class="fc" id="L519">        assertEquals(AccountStatusEnum.PENDING, response.getStatus());</span>
+<span class="fc" id="L520">        assertEquals(BigDecimal.valueOf(0), response.getBalance());</span>
+<span class="fc" id="L521">        assertEquals(1, response.getAccountId());</span>
+<span class="fc" id="L522">        assertEquals(1, response.getOwners().size());</span>
+<span class="fc" id="L523">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
