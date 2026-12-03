@@ -49,6 +49,19 @@ public class AccountService {
         return toResponse(savedAccount);
     }
 
+
+     // Lists every account in the bank. EMPLOYEE or ADMIN only.     
+    @Transactional(readOnly = true)
+    public List<AccountResponse> getAllAccounts(AccountCredentials credentials) {
+        User user = userService.authenticate(credentials);
+        if (user.getUserType() != UserTypeEnum.ADMIN && user.getUserType() != UserTypeEnum.EMPLOYEE) {
+            throw new IllegalArgumentException("Not allowed for this role " + user.getUserType());
+        }
+        return accountRepository.findAll().stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
     @Transactional
     public AccountResponse approveAccount(AlterAccountRequest request, Integer id) {
         return changePendingStatus(request, id, AccountStatusEnum.APPROVED);
