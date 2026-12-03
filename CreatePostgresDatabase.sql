@@ -13,7 +13,7 @@ CREATE TABLE bank_user(
 CREATE TABLE account(
                         account_id SERIAL PRIMARY KEY,
                         status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'DENIED', 'CANCELLED')),
-                        balance DOUBLE PRECISION DEFAULT 0.0 CHECK (balance >= 0.0) NOT NULL
+                        balance NUMBERIC(10,2) DEFAULT 0.0 CHECK (balance >= 0.0) NOT NULL
 );
 CREATE TABLE has_account(
                             user_id SERIAL REFERENCES bank_user(user_id) ON DELETE CASCADE,
