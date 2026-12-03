@@ -27,6 +27,8 @@ import org.example.repository.entity.Account;
 import org.example.repository.entity.AccountStatusEnum;
 import org.example.repository.entity.User;
 import org.example.repository.entity.UserTypeEnum;
+import java.util.Set;
+import java.util.HashSet;
 
 @ExtendWith(MockitoExtension.class)
 public class AccountServiceTest {
@@ -115,5 +117,24 @@ public class AccountServiceTest {
         assertThrows(IllegalArgumentException.class, () -> accountService.cancelAccount(adminCredentials, 2));
         verify(userService).authenticate(any(AccountCredentials.class));
         verify(accountRepository).findById(2);
+    }
+
+    @Test
+    @DisplayName("transfer should be successful if there are adequate funds in the source account and the destination account  exists")
+    void transfer_Success(){
+        //Arrange
+        Integer accountIdFrom = 1;
+        TransferRequest transferRequest = new TransferRequest("customer1", "password", 2, 1.0);
+        Account accountFrom = new Account(1, AccountStatusEnum.APPROVED);
+        accountFrom.setBalance(BigDecimal.valueOf(10));
+        Account accountTo = new Account(2, AccountStatusEnum.APPROVED);
+        User accountOwner = new User(1, "customer1", "password", "customer", "one", UserTypeEnum.CUSTOMER);
+        Set<User> accountOwners = new HashSet<>();
+        accountOwners.add(accountOwner);
+        accountFrom.setUsers(accountOwners);
+        accountTo.setUsers(accountOwners);
+        when(userService.authenticate(any(AccountCredentials.class))).thenReturn(accountOwner);
+        //Act
+        AccountResponse response = accountService.transfer(transferRequest, accountIdFrom);
     }
 }
