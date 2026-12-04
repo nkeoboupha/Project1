@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserServiceTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">java in project1 Coverage Results</a> &gt; <a href="index.source.html" class="el_package">default</a> &gt; <span class="el_source">UserServiceTest.java</span></div><h1>UserServiceTest.java</h1><pre class="source lang-java linenums">import org.example.controller.dto.AccountCredentials;
+import org.example.controller.dto.RegisterRequest;
+import org.example.controller.dto.UserResponse;
+import org.example.repository.UserRepository;
+import org.example.repository.entity.User;
+import org.example.repository.entity.UserTypeEnum;
+import org.example.service.UserService;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L28">public class UserServiceTest {</span>
+    @Mock
+    private UserRepository userRepository;
+
+    @InjectMocks
+    private UserService userService;
+
+    // ---------- registerUser ----------
+
+    @Test
+    @DisplayName(&quot;registerUser saves a new CUSTOMER when username is free&quot;)
+    void registerUser_Success() {
+        // Arrange
+<span class="fc" id="L41">        RegisterRequest request = new RegisterRequest(&quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;);</span>
+<span class="fc" id="L42">        User saved = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L43">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(null);   // username not taken</span>
+<span class="fc" id="L44">        when(userRepository.save(any(User.class))).thenReturn(saved);</span>
+        // Act
+<span class="fc" id="L46">        UserResponse response = userService.registerUser(request);</span>
+        // Assert
+<span class="fc" id="L48">        assertEquals(1, response.getUserId());</span>
+<span class="fc" id="L49">        assertEquals(&quot;roman&quot;, response.getUsername());</span>
+<span class="fc" id="L50">        assertEquals(UserTypeEnum.CUSTOMER, response.getUserType());</span>
+<span class="fc" id="L51">        verify(userRepository).save(any(User.class));</span>
+<span class="fc" id="L52">    }</span>
+
+    @Test
+    @DisplayName(&quot;registerUser throws when username already exists&quot;)
+    void registerUser_UsernameTaken() {
+<span class="fc" id="L57">        RegisterRequest request = new RegisterRequest(&quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;);</span>
+<span class="fc" id="L58">        User existing = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L59">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(existing);</span>
+
+<span class="pc" id="L61">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -&gt; userService.registerUser(request));</span>
+<span class="fc" id="L62">        assertEquals(&quot;Username already exists&quot;, ex.getMessage());</span>
+<span class="fc" id="L63">        verify(userRepository, never()).save(any(User.class));   // make sure nothing got saved</span>
+<span class="fc" id="L64">    }</span>
+
+    // ---------- login / authenticate ----------
+
+    @Test
+    @DisplayName(&quot;login returns the user when username and password match&quot;)
+    void login_Success() {
+<span class="fc" id="L71">        User user = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L72">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(user);</span>
+
+<span class="fc" id="L74">        UserResponse response = userService.login(new AccountCredentials(&quot;roman&quot;, &quot;pass&quot;));</span>
+
+<span class="fc" id="L76">        assertEquals(1, response.getUserId());</span>
+<span class="fc" id="L77">        assertEquals(&quot;roman&quot;, response.getUsername());</span>
+<span class="fc" id="L78">    }</span>
+
+    @Test
+    @DisplayName(&quot;login throws when password is wrong&quot;)
+    void login_WrongPassword() {
+<span class="fc" id="L83">        User user = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L84">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(user);</span>
+
+<span class="fc" id="L86">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L87">            () -&gt; userService.login(new AccountCredentials(&quot;roman&quot;, &quot;wrong&quot;)));</span>
+<span class="fc" id="L88">        assertEquals(&quot;Invalid username or password&quot;, ex.getMessage());</span>
+<span class="fc" id="L89">    }</span>
+
+    @Test
+    @DisplayName(&quot;login throws when username does not exist&quot;)
+    void login_UserNotFound() {
+<span class="fc" id="L94">        when(userRepository.findByUsername(&quot;ghost&quot;)).thenReturn(null);</span>
+
+<span class="fc" id="L96">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L97">            () -&gt; userService.login(new AccountCredentials(&quot;ghost&quot;, &quot;pass&quot;)));</span>
+<span class="fc" id="L98">        assertEquals(&quot;Invalid username or password&quot;, ex.getMessage());</span>
+<span class="fc" id="L99">    }</span>
+
+    @Test
+    @DisplayName(&quot;authenticate returns the User entity on valid credentials&quot;)
+    void authenticate_Success() {
+<span class="fc" id="L104">        User user = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L105">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(user);</span>
+
+<span class="fc" id="L107">        User result = userService.authenticate(new AccountCredentials(&quot;roman&quot;, &quot;pass&quot;));</span>
+
+<span class="fc" id="L109">        assertSame(user, result);</span>
+<span class="fc" id="L110">    }</span>
+
+    // ---------- getUserById ----------
+
+    @Test
+    @DisplayName(&quot;getUserById lets a customer view their own profile&quot;)
+    void getUserById_Self() {
+<span class="fc" id="L117">        User customer = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L118">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(customer);</span>
+<span class="fc" id="L119">        when(userRepository.findById(1)).thenReturn(Optional.of(customer));</span>
+
+<span class="fc" id="L121">        UserResponse response = userService.getUserById(new AccountCredentials(&quot;roman&quot;, &quot;pass&quot;), 1);</span>
+
+<span class="fc" id="L123">        assertEquals(1, response.getUserId());</span>
+<span class="fc" id="L124">    }</span>
+
+    @Test
+    @DisplayName(&quot;getUserById lets an employee view any user&quot;)
+    void getUserById_EmployeeViewsOther() {
+<span class="fc" id="L129">        User employee = new User(2, &quot;employee1&quot;, &quot;pass&quot;, &quot;Emp&quot;, &quot;One&quot;, UserTypeEnum.EMPLOYEE);</span>
+<span class="fc" id="L130">        User customer = new User(5, &quot;customer1&quot;, &quot;pass&quot;, &quot;Cust&quot;, &quot;One&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L131">        when(userRepository.findByUsername(&quot;employee1&quot;)).thenReturn(employee);</span>
+<span class="fc" id="L132">        when(userRepository.findById(5)).thenReturn(Optional.of(customer));</span>
+
+<span class="fc" id="L134">        UserResponse response = userService.getUserById(new AccountCredentials(&quot;employee1&quot;, &quot;pass&quot;), 5);</span>
+
+<span class="fc" id="L136">        assertEquals(5, response.getUserId());</span>
+<span class="fc" id="L137">        assertEquals(&quot;customer1&quot;, response.getUsername());</span>
+<span class="fc" id="L138">    }</span>
+
+    @Test
+    @DisplayName(&quot;getUserById lets an admin view any user&quot;)
+    void getUserById_AdminViewsOther() {
+<span class="fc" id="L143">        User admin = new User(3, &quot;admin1&quot;, &quot;pass&quot;, &quot;Adm&quot;, &quot;One&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L144">        User customer = new User(5, &quot;customer1&quot;, &quot;pass&quot;, &quot;Cust&quot;, &quot;One&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L145">        when(userRepository.findByUsername(&quot;admin1&quot;)).thenReturn(admin);</span>
+<span class="fc" id="L146">        when(userRepository.findById(5)).thenReturn(Optional.of(customer));</span>
+
+<span class="fc" id="L148">        UserResponse response = userService.getUserById(new AccountCredentials(&quot;admin1&quot;, &quot;pass&quot;), 5);</span>
+
+<span class="fc" id="L150">        assertEquals(5, response.getUserId());</span>
+<span class="fc" id="L151">    }</span>
+
+    @Test
+    @DisplayName(&quot;getUserById throws when a customer tries to view someone else&quot;)
+    void getUserById_CustomerViewsOther() {
+<span class="fc" id="L156">        User customer = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L157">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(customer);</span>
+
+<span class="fc" id="L159">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L160">            () -&gt; userService.getUserById(new AccountCredentials(&quot;roman&quot;, &quot;pass&quot;), 5));</span>
+<span class="fc" id="L161">        assertEquals(&quot;Not allowed for this role CUSTOMER&quot;, ex.getMessage());</span>
+<span class="fc" id="L162">        verify(userRepository, never()).findById(anyInt());   // never even looked them up</span>
+<span class="fc" id="L163">    }</span>
+
+    @Test
+    @DisplayName(&quot;getUserById throws when the user id does not exist&quot;)
+    void getUserById_NotFound() {
+<span class="fc" id="L168">        User employee = new User(2, &quot;employee1&quot;, &quot;pass&quot;, &quot;Emp&quot;, &quot;One&quot;, UserTypeEnum.EMPLOYEE);</span>
+<span class="fc" id="L169">        when(userRepository.findByUsername(&quot;employee1&quot;)).thenReturn(employee);</span>
+<span class="fc" id="L170">        when(userRepository.findById(99)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L172">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L173">            () -&gt; userService.getUserById(new AccountCredentials(&quot;employee1&quot;, &quot;pass&quot;), 99));</span>
+<span class="fc" id="L174">        assertEquals(&quot;User not found&quot;, ex.getMessage());</span>
+<span class="fc" id="L175">    }</span>
+
+    // ---------- getAllCustomers ----------
+
+    @Test
+    @DisplayName(&quot;getAllCustomers returns customers for an employee&quot;)
+    void getAllCustomers_AsEmployee() {
+<span class="fc" id="L182">        User employee = new User(2, &quot;employee1&quot;, &quot;pass&quot;, &quot;Emp&quot;, &quot;One&quot;, UserTypeEnum.EMPLOYEE);</span>
+<span class="fc" id="L183">        User c1 = new User(1, &quot;customer1&quot;, &quot;pass&quot;, &quot;Cust&quot;, &quot;One&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L184">        User c2 = new User(5, &quot;customer2&quot;, &quot;pass&quot;, &quot;Cust&quot;, &quot;Two&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L185">        when(userRepository.findByUsername(&quot;employee1&quot;)).thenReturn(employee);</span>
+<span class="fc" id="L186">        when(userRepository.findByUserType(UserTypeEnum.CUSTOMER)).thenReturn(List.of(c1, c2));</span>
+
+<span class="fc" id="L188">        List&lt;UserResponse&gt; result = userService.getAllCustomers(new AccountCredentials(&quot;employee1&quot;, &quot;pass&quot;));</span>
+
+<span class="fc" id="L190">        assertEquals(2, result.size());</span>
+<span class="fc" id="L191">        assertEquals(&quot;customer1&quot;, result.get(0).getUsername());</span>
+<span class="fc" id="L192">        assertEquals(&quot;customer2&quot;, result.get(1).getUsername());</span>
+<span class="fc" id="L193">    }</span>
+
+    @Test
+    @DisplayName(&quot;getAllCustomers works for an admin&quot;)
+    void getAllCustomers_AsAdmin() {
+<span class="fc" id="L198">        User admin = new User(3, &quot;admin1&quot;, &quot;pass&quot;, &quot;Adm&quot;, &quot;One&quot;, UserTypeEnum.ADMIN);</span>
+<span class="fc" id="L199">        when(userRepository.findByUsername(&quot;admin1&quot;)).thenReturn(admin);</span>
+<span class="fc" id="L200">        when(userRepository.findByUserType(UserTypeEnum.CUSTOMER)).thenReturn(List.of());</span>
+
+<span class="fc" id="L202">        List&lt;UserResponse&gt; result = userService.getAllCustomers(new AccountCredentials(&quot;admin1&quot;, &quot;pass&quot;));</span>
+
+<span class="fc" id="L204">        assertEquals(0, result.size());</span>
+<span class="fc" id="L205">    }</span>
+
+    @Test
+    @DisplayName(&quot;getAllCustomers throws for a customer&quot;)
+    void getAllCustomers_AsCustomer() {
+<span class="fc" id="L210">        User customer = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L211">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(customer);</span>
+
+<span class="fc" id="L213">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L214">            () -&gt; userService.getAllCustomers(new AccountCredentials(&quot;roman&quot;, &quot;pass&quot;)));</span>
+<span class="fc" id="L215">        assertEquals(&quot;Not allowed for this role CUSTOMER&quot;, ex.getMessage());</span>
+<span class="fc" id="L216">        verify(userRepository, never()).findByUserType(any());</span>
+<span class="fc" id="L217">    }</span>
+
+    // ---------- findUserByUsername ----------
+
+    @Test
+    @DisplayName(&quot;findUserByUsername returns the user when it exists&quot;)
+    void findUserByUsername_Found() {
+<span class="fc" id="L224">        User user = new User(1, &quot;roman&quot;, &quot;pass&quot;, &quot;Roman&quot;, &quot;P&quot;, UserTypeEnum.CUSTOMER);</span>
+<span class="fc" id="L225">        when(userRepository.findByUsername(&quot;roman&quot;)).thenReturn(user);</span>
+
+<span class="fc" id="L227">        assertSame(user, userService.findUserByUsername(&quot;roman&quot;));</span>
+<span class="fc" id="L228">    }</span>
+
+    @Test
+    @DisplayName(&quot;findUserByUsername throws when the user does not exist&quot;)
+    void findUserByUsername_NotFound() {
+<span class="fc" id="L233">        when(userRepository.findByUsername(&quot;ghost&quot;)).thenReturn(null);</span>
+
+<span class="pc" id="L235">        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -&gt; userService.findUserByUsername(&quot;ghost&quot;));</span>
+<span class="fc" id="L236">        assertEquals(&quot;User not found&quot;, ex.getMessage());</span>
+<span class="fc" id="L237">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
